@@ -13,7 +13,7 @@ export const SOCKET = `module.${MODULE_ID}`;
 export const TEMPLATES = `modules/${MODULE_ID}/templates`;
 
 /** The Foundry versions the module was verified against (see the self-test). */
-export const TESTED_VERSIONS = {core: "14.371", crucible: "0.11.3", dnd5e: "6.1.2", pf2e: "8.7.2"};
+export const TESTED_VERSIONS = {core: "14.371", crucible: "0.12.0", dnd5e: "6.1.2", pf2e: "8.7.2"};
 
 /**
  * Read a setting of this module.
