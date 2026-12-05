@@ -9,10 +9,11 @@
 const {ApplicationV2, HandlebarsApplicationMixin} = foundry.applications.api;
 
 import {MODULE_ID, TEMPLATES, esc, flag, setting, t} from "./config.mjs";
-import {albumJournal, photoMeta, photosOf, sessionState} from "./album.mjs";
-import {RECAP_INTRO, recapRunning, recapSlides, recapStep} from "./rules.mjs";
+import {albumJournal, bestOf, photoMeta, photosOf, sessionState} from "./album.mjs";
+import {RECAP_INTRO, recapPhotos, recapRunning, recapSlides, recapStep} from "./rules.mjs";
 import {runShareImage, shareButtons} from "./share-image-actions.mjs";
 import {countFeature} from "./usage.mjs";
+import {tipUsed} from "./tips.mjs";
 
 /** Seconds of the intro slide and of each photo while the recap plays. */
 const INTRO_SECONDS = 5;
@@ -46,13 +47,14 @@ export function visibleToAll(page) {
 }
 
 /**
- * The photos of a page this user may see in a recap.
+ * The photos of a page this user may see in a recap. A recap of the best of the evening shows only the chosen ones.
  * @param {JournalEntryPage|undefined} page
+ * @param {object} [state]   The recap state, which may carry the chosen photo ids
  * @returns {object[]}
  */
-function photosForMe(page) {
+function photosForMe(page, state) {
   if ( !page || !page.testUserPermission(game.user, "OBSERVER") ) return [];
-  return photosOf(page);
+  return recapPhotos(photosOf(page), state?.photoIds);
 }
 
 /**
@@ -72,14 +74,18 @@ export function photoCount(count) {
  * The card that offers the recap of a session: text and the button that starts it.
  * @param {JournalEntryPage} page   The session that ended
  * @param {number} count            Its photos
+ * @param {object} [options]
+ * @param {boolean} [options.best]  The GM chose the best of the evening: the count is theirs and the card names them
  * @returns {string}
  */
-export function offerHtml(page, count) {
-  const text = t("SCA.Recap.offer", {count: photoCount(count), session: page.name});
+export function offerHtml(page, count, {best=false}={}) {
+  const text = t(best ? "SCA.Best.offer" : "SCA.Recap.offer", {count: photoCount(count), session: page.name});
   return `<div class="sca-card sca-recap-offer"><p class="sca-card-title"><i class="fa-solid fa-clapperboard" inert></i> `
     + `${esc(t("SCA.Recap.title"))}</p><p>${esc(text)}</p>`
     + `<button type="button" data-sca-recap="${esc(page.id)}"><i class="fa-solid fa-play" inert></i> `
-    + `${esc(t("SCA.Recap.show"))}</button></div>`;
+    + `${esc(t("SCA.Recap.show"))}</button>`
+    + (best ? "" : ` <button type="button" data-sca-best="${esc(page.id)}"><i class="fa-solid fa-star" inert></i> `
+      + `${esc(t("SCA.Best.pick"))}</button>`) + `</div>`;
 }
 
 /**
@@ -88,12 +94,13 @@ export function offerHtml(page, count) {
  * @returns {Promise<boolean>}      Was an offer made?
  */
 export async function offerRecap(page) {
-  const count = page ? photosOf(page).length : 0;
+  const picks = page ? bestOf(page) : [];
+  const count = picks.length || (page ? photosOf(page).length : 0);
   if ( !count || !visibleToAll(page) || (sessionState().recapFor === page.id) ) return false;
   await game.settings.set(MODULE_ID, "session", {...sessionState(), recapFor: page.id});
   const gms = game.users.filter(u => u.isGM).map(u => u.id);
   await ChatMessage.implementation.create({
-    content: offerHtml(page, count),
+    content: offerHtml(page, count, {best: !!picks.length}),
     speaker: {alias: t("SCA.Card.speaker")},
     whisper: gms,
     flags: {[MODULE_ID]: {recapOffer: page.id}}
@@ -106,9 +113,13 @@ export async function offerRecap(page) {
 /**
  * Start the recap of a session for everyone (GM).
  * @param {string} pageId
+ * @param {object} [options]
+ * @param {string[]} [options.photoIds]   Show only these photos. Without it the recap shows the best of the evening
+ *   the page remembers, or all of its photos
+ * @param {boolean} [options.all]         Show all photos even when the page remembers a choice
  * @returns {Promise<boolean>}
  */
-export async function startRecap(pageId) {
+export async function startRecap(pageId, {photoIds, all=false}={}) {
   if ( !game.user.isGM ) return false;
   const page = albumJournal()?.pages.get(pageId);
   if ( !page || !photosOf(page).length ) {
@@ -120,9 +131,12 @@ export async function startRecap(pageId) {
     return false;
   }
   dismissed = null;
+  const chosen = photoIds?.length ? photoIds : (all ? [] : bestOf(page));
   await game.settings.set(MODULE_ID, "recap",
-    {id: foundry.utils.randomID(), pageId, slide: RECAP_INTRO, active: true, at: Date.now(), playing: true});
-  countFeature(MODULE_ID, "recapShown");
+    {id: foundry.utils.randomID(), pageId, slide: RECAP_INTRO, active: true, at: Date.now(), playing: true,
+      photoIds: chosen});
+  countFeature(MODULE_ID, chosen.length ? "bestShown" : "recapShown");
+  tipUsed(MODULE_ID, chosen.length ? "bestShown" : "recapShown");
   return true;
 }
 
@@ -208,7 +222,7 @@ export class RecapViewer extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** @override */
   get title() {
-    return t("SCA.Recap.title");
+    return this._state()?.photoIds?.length ? t("SCA.Best.title") : t("SCA.Recap.title");
   }
 
   /**
@@ -234,7 +248,7 @@ export class RecapViewer extends HandlebarsApplicationMixin(ApplicationV2) {
    * @returns {string[]}
    */
   #slides(state) {
-    return recapSlides(photosForMe(this._page(state)));
+    return recapSlides(photosForMe(this._page(state), state));
   }
 
   /** @override */
@@ -242,9 +256,10 @@ export class RecapViewer extends HandlebarsApplicationMixin(ApplicationV2) {
     const context = await super._prepareContext(options);
     const state = this._state();
     context.isGM = game.user.isGM;
+    context.gmLeads = t("SCA.Recap.gmLeads");
     if ( !state ) return context;
     const page = this._page(state);
-    const photos = photosForMe(page);
+    const photos = photosForMe(page, state);
     const slides = recapSlides(photos);
     const index = Math.max(0, slides.indexOf(state.slide));
     context.playing = !!state.playing;
@@ -255,7 +270,7 @@ export class RecapViewer extends HandlebarsApplicationMixin(ApplicationV2) {
     if ( (index === 0) || !photos.length ) {
       const started = Number(flag(page ?? {}, "session.started")) || photos[0]?.time || Date.now();
       context.intro = {
-        heading: t("SCA.Recap.introHeading"),
+        heading: state.photoIds?.length ? t("SCA.Best.title") : t("SCA.Recap.introHeading"),
         title: page?.name ?? "",
         date: new Date(started).toLocaleDateString(game.i18n.lang, {year: "numeric", month: "long", day: "numeric"}),
         count: photoCount(photos.length)
@@ -265,12 +280,17 @@ export class RecapViewer extends HandlebarsApplicationMixin(ApplicationV2) {
       context.photo = {...photo, label: photo.caption || t(`SCA.Kind.${photo.kind}`), meta: photoMeta(photo),
         position: t("SCA.Album.position", {index, count: photos.length})};
     }
+    // The players' footer names what the GM shows: the best of the evening or the recap
+    context.gmLeads = t(state.photoIds?.length ? "SCA.Best.gmLeads" : "SCA.Recap.gmLeads");
     return context;
   }
 
   /** @override */
   async _onRender(context, options) {
     await super._onRender(context, options);
+    // The frame keeps the title it was opened with: a recap of the best of the evening names it
+    const heading = this.element.querySelector(".window-title");
+    if ( heading && (heading.textContent !== this.title) ) heading.textContent = this.title;
     clearTimeout(this.#timer);
     const state = this._state();
     // Only the active GM's client moves the recap on by itself (a sample window stays where it is)

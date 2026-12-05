@@ -1,0 +1,41 @@
+<div class="sca-best-body">
+  {{#unless hasPage}}
+  <p class="sca-empty">{{localize "SCA.Best.noSession"}}</p>
+  {{else if empty}}
+  <div class="sca-best-empty">
+    <i class="fa-solid fa-star" inert></i>
+    <p>{{localize "SCA.Best.empty"}}</p>
+    <small>{{session}}</small>
+  </div>
+  {{else}}
+  <header class="sca-best-head">
+    <div class="sca-best-intro">
+      <strong>{{session}}</strong>
+      <small>{{localize "SCA.Best.hint"}}</small>
+    </div>
+    <span class="sca-best-count {{#if full}}is-full{{/if}}" aria-live="polite">{{count}}</span>
+  </header>
+  {{#if unshareable}}<p class="sca-warning"><i class="fa-solid fa-triangle-exclamation" inert></i> {{localize "SCA.Recap.hidden"}}</p>{{/if}}
+  <div class="sca-best-scroll">
+    <ol class="sca-best-grid plain">
+      {{#each photos}}
+      <li class="sca-best-item {{#if chosen}}is-chosen{{/if}} {{#if locked}}is-locked{{/if}}" data-photo-id="{{id}}">
+        <button type="button" class="sca-best-card" data-action="toggle" role="checkbox" aria-checked="{{#if chosen}}true{{else}}false{{/if}}" aria-label="{{label}}" {{#if locked}}aria-disabled="true"{{/if}}>
+          <img src="{{src}}" alt="" loading="lazy">
+          <span class="sca-best-check"><i class="fa-solid fa-check" inert></i></span>
+          {{#if chosen}}<span class="sca-best-order">{{order}}</span>{{/if}}
+          <span class="sca-best-label">{{label}}</span>
+        </button>
+      </li>
+      {{/each}}
+    </ol>
+  </div>
+  <footer class="sca-best-footer">
+    <button type="button" data-action="suggest" data-tooltip="{{localize "SCA.Best.suggestHint"}}"><i class="fa-solid fa-wand-magic-sparkles" inert></i> {{localize "SCA.Best.suggest"}}</button>
+    <button type="button" data-action="clear" {{#if none}}disabled{{/if}}><i class="fa-solid fa-eraser" inert></i> {{localize "SCA.Best.clear"}}</button>
+    <span class="sca-spacer"></span>
+    <button type="button" data-action="save" data-tooltip="{{localize "SCA.Best.saveHint"}}" {{#if none}}{{#unless remembered}}disabled{{/unless}}{{/if}}><i class="fa-solid fa-bookmark" inert></i> {{#if none}}{{localize "SCA.Best.saveEmpty"}}{{else}}{{localize "SCA.Best.save"}}{{/if}}</button>
+    <button type="button" class="sca-primary" data-action="show" data-tooltip="{{localize "SCA.Best.showHint"}}" {{#if none}}disabled{{/if}} {{#if unshareable}}disabled{{/if}}><i class="fa-solid fa-play" inert></i> {{localize "SCA.Best.show"}}</button>
+  </footer>
+  {{/unless}}
+</div>

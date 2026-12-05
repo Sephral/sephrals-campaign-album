@@ -9,10 +9,12 @@ const {ApplicationV2, HandlebarsApplicationMixin, DialogV2} = foundry.applicatio
 import {MODULE_ID, TEMPLATES, addSettingsGear, esc, setting, t} from "./config.mjs";
 import {albumJournal, combatTotalsHint, nextIsNewSession, photoMeta, photosOf, removePhoto, sessionPages,
   setCaption, startNewSession} from "./album.mjs";
+import {bestSession, openBest} from "./best.mjs";
 import {photoByGM, submitOwnPhoto} from "./photographer.mjs";
 import {joinRecap, liveRecap, offerRecap, startRecap} from "./recap.mjs";
 import {runShareImage, shareButtons} from "./share-image-actions.mjs";
 import {countFeature, markUsed} from "./usage.mjs";
+import {renderTip, tipUsed} from "./tips.mjs";
 
 /** Seconds per photo in the slideshow. */
 const SLIDE_SECONDS = 5;
@@ -100,6 +102,7 @@ export class CampaignAlbum extends HandlebarsApplicationMixin(ApplicationV2) {
       photo: CampaignAlbum.#onPhoto,
       newSession: CampaignAlbum.#onNewSession,
       recap: CampaignAlbum.#onRecap,
+      best: CampaignAlbum.#onBest,
       joinRecap: CampaignAlbum.#onJoinRecap,
       openJournal: CampaignAlbum.#onOpenJournal,
       caption: CampaignAlbum.#onCaption,
@@ -189,6 +192,7 @@ export class CampaignAlbum extends HandlebarsApplicationMixin(ApplicationV2) {
     context.newNext = isGM && nextIsNewSession();
     // The recap of the shown session for everyone (GM), or joining the one that runs
     context.canRecap = isGM && pages.some(p => photosOf(p).length);
+    context.canBest = isGM;
     context.recapLive = !!liveRecap() && !foundry.applications.instances.get("sca-recap")?.rendered;
     // GM only: where the combat totals of the session pages would come from
     context.combatHint = combatTotalsHint();
@@ -235,6 +239,7 @@ export class CampaignAlbum extends HandlebarsApplicationMixin(ApplicationV2) {
       };
       this.element.addEventListener("keydown", this._keys);
     }
+    renderTip(this.element.querySelector(".window-content"), MODULE_ID, {app: this});
     if ( this.viewing ) this.element.querySelector(".sca-viewer")?.focus();
   }
 
@@ -318,7 +323,10 @@ export class CampaignAlbum extends HandlebarsApplicationMixin(ApplicationV2) {
       if ( !this.rendered ) return this.#stopSlideshow();
       this.#step(1);
     }, SLIDE_SECONDS * 1000);
-    if ( !this.isSample ) countFeature(MODULE_ID, "slideshow");
+    if ( !this.isSample ) {
+      countFeature(MODULE_ID, "slideshow");
+      tipUsed(MODULE_ID, "slideshow");
+    }
     this.render();
   }
 
@@ -332,6 +340,7 @@ export class CampaignAlbum extends HandlebarsApplicationMixin(ApplicationV2) {
     if ( !game.user.isGM ) return;
     await startNewSession();
     countFeature(MODULE_ID, "newSession");
+    tipUsed(MODULE_ID, "newSession");
     // The session that ends now gets its recap offered
     const last = sessionPages().filter(p => photosOf(p).length).at(-1);
     if ( last ) await offerRecap(last);
@@ -344,6 +353,11 @@ export class CampaignAlbum extends HandlebarsApplicationMixin(ApplicationV2) {
     const pages = sessionPages().filter(p => photosOf(p).length);
     const shown = (this.sessionId && (this.sessionId !== "all")) ? this.sessionId : pages.at(-1)?.id;
     await startRecap(shown);
+  }
+
+  /** @this {CampaignAlbum} */
+  static #onBest() {
+    return openBest({pageId: bestSession(this.sessionId)?.id});
   }
 
   /** @this {CampaignAlbum} */
@@ -384,6 +398,7 @@ export class CampaignAlbum extends HandlebarsApplicationMixin(ApplicationV2) {
     });
     if ( caption === null || caption === undefined ) return;
     countFeature(MODULE_ID, "captionEdit");
+    tipUsed(MODULE_ID, "captionEdit");
     await GMWrite(() => setCaption(pageId, photoId, caption));
   }
 

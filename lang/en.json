@@ -325,7 +325,43 @@
       "QuestionPhoto": "Question: send a photo",
       "QuestionCaption": "Question: change a caption",
       "QuestionRemove": "Question: remove a photo",
-      "Messages": "Messages when a photo cannot be taken"
+      "Messages": "Messages when a photo cannot be taken",
+      "BestPicker": "Best of the evening: picker (GM)",
+      "BestPickerFull": "Best of the evening: five chosen, rest locked (GM)",
+      "BestPickerEmpty": "Best of the evening: no photos yet",
+      "BestRecap": "Best of the evening: slideshow intro",
+      "BestRecapPhoto": "Best of the evening: slideshow photo (player view)",
+      "JournalBest": "Journal page: with the best of the evening",
+      "ChatOfferBest": "Chat: offer of the best of the evening (GM)",
+      "Tips": "Tips: Did you know?"
+    },
+    "Best": {
+      "title": "The best of the evening",
+      "gmLeads": "The GM shows the best of the evening.",
+      "hint": "Pick up to 5 photos of this session. They are marked on the session page and can be shown to everyone.",
+      "count": "{count} of {max}",
+      "noSession": "There is no session in the album yet.",
+      "empty": "No photos tonight yet. Photos you take or that are taken during the evening show up here.",
+      "suggest": "Suggestion",
+      "suggestHint": "Crits first, then fallen bosses, then level ups, then the newest photos.",
+      "clear": "Clear",
+      "save": "Remember",
+      "saveEmpty": "Remove the mark",
+      "saveHint": "Marks the chosen photos on the session page. The next recap prefers them.",
+      "show": "Show to everyone",
+      "showHint": "Remembers the choice and starts a slideshow of these photos for all players.",
+      "saved": "{count} photos marked on the session page.",
+      "cleared": "The mark was taken off the session page.",
+      "offer": "The best of the evening: {count} in {session}. Show them?",
+      "pick": "Pick the best"
+    },
+    "Tips": {
+      "best": "At the end of the night, pick the best 5 photos of it. They go to the top of the session page and into the next recap.",
+      "recap": "Show everyone the photos of a session as a slideshow with one click on Recap for everyone.",
+      "slideshow": "The slideshow plays all photos of the campaign one after another. Press Esc to leave it.",
+      "playerPhoto": "Use the camera button to send your current view to the GM as a photo for the album.",
+      "caption": "Open a photo and click the pencil to give it a caption. It shows in the album and on the session page.",
+      "shareImage": "Copy a session as one picture and paste it into your group chat. The buttons sit next to the session title."
     }
   }
 }

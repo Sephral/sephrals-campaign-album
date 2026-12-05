@@ -10,6 +10,7 @@ import {capture, visibleFrame} from "./capture.mjs";
 import {photoFrame} from "./frame.mjs";
 import {onGMMessage, onMessageFromGM, requestCapture, send} from "./net.mjs";
 import {autoAllowed, photographers} from "./rules.mjs";
+import {tipUsed} from "./tips.mjs";
 import {countFeature} from "./usage.mjs";
 
 /**
@@ -151,6 +152,7 @@ export async function submitOwnPhoto(caption="") {
   const tokens = canvas.tokens.controlled.length ? canvas.tokens.controlled : [];
   send({type: "submit", image: shot.image, width: shot.width, height: shot.height, caption,
     actors: tokens.map(token => token.name), sceneId: canvas.scene?.id}, [gm.id]);
+  tipUsed(MODULE_ID, "playerPhoto");
   ui.notifications.info(t("SCA.Notice.sent"));
 }
 

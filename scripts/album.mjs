@@ -5,8 +5,8 @@
  */
 
 import {MODULE_ID, esc, flag, setting, t} from "./config.mjs";
-import {combatHtml, combatLines, combatSnapshot, nearSpan, needsNewSession, pageHtml, photoFileName,
-  withCombatSection} from "./rules.mjs";
+import {bestHtml, combatHtml, combatLines, combatSnapshot, nearSpan, needsNewSession, pageHtml, photoFileName,
+  validBest, withCombatSection} from "./rules.mjs";
 
 /** Album changes run one after another. */
 let queue = Promise.resolve();
@@ -251,11 +251,13 @@ export function photoMeta(photo) {
  * @param {object|null} [combat]   The combat totals of its game night (see combatSnapshot)
  * @param {object} [options]
  * @param {boolean} [options.always]   Show the totals whatever the setting says (sample windows)
+ * @param {string[]} [options.best]    Ids of the photos of the best of the evening
  * @returns {string}
  */
-export function renderPage(photos, combat=null, {always=false}={}) {
+export function renderPage(photos, combat=null, {always=false, best=[]}={}) {
+  const chosen = validBest(photos, best);
   return pageHtml(photos, {intro: t("SCA.Session.intro"), meta: photoMeta, empty: t("SCA.Session.empty"),
-    combat: combatSection(combat, always)});
+    combat: combatSection(combat, always), best: bestHtml(photos.filter(p => chosen.includes(p.id)), t("SCA.Best.title"))});
 }
 
 /**
@@ -268,7 +270,10 @@ export function renderPage(photos, combat=null, {always=false}={}) {
 async function writePage(page, photos, combat) {
   const update = {[`flags.${MODULE_ID}.photos`]: photos};
   if ( combat !== undefined ) update[`flags.${MODULE_ID}.combat`] = combat;
-  update["text.content"] = renderPage(photos, (combat === undefined) ? flag(page, "combat") : combat);
+  // The best of the evening only keeps photos that are still there
+  const best = validBest(photos, flag(page, "best"));
+  if ( best.length !== (flag(page, "best") ?? []).length ) update[`flags.${MODULE_ID}.best`] = best;
+  update["text.content"] = renderPage(photos, (combat === undefined) ? flag(page, "combat") : combat, {best});
   await page.update(update);
 }
 
@@ -340,6 +345,35 @@ export function removePhoto(pageId, photoId) {
     if ( !photos.some(p => p.id === photoId) ) throw new Error("SCA.Error.photoGone");
     await writePage(page, photos.filter(p => p.id !== photoId));
   });
+}
+
+/**
+ * Mark the best photos of a session on its page (GM). An empty list takes the mark away.
+ * @param {string} pageId
+ * @param {string[]} ids
+ * @returns {Promise<string[]>}   the ids that were kept
+ */
+export function setBest(pageId, ids) {
+  return serialize(async () => {
+    const page = albumJournal()?.pages.get(pageId);
+    if ( !page ) throw new Error("SCA.Error.photoGone");
+    const photos = photosOf(page);
+    const best = validBest(photos, ids);
+    await page.update({
+      [`flags.${MODULE_ID}.best`]: best,
+      "text.content": renderPage(photos, flag(page, "combat"), {best})
+    });
+    return best;
+  });
+}
+
+/**
+ * The ids of the best photos a page remembers (only photos that still exist).
+ * @param {JournalEntryPage} page
+ * @returns {string[]}
+ */
+export function bestOf(page) {
+  return validBest(photosOf(page), flag(page, "best"));
 }
 
 /* -------------------------------------------- */

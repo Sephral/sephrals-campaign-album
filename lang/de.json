@@ -325,7 +325,43 @@
       "QuestionPhoto": "Rückfrage: Foto senden",
       "QuestionCaption": "Rückfrage: Bildunterschrift ändern",
       "QuestionRemove": "Rückfrage: Foto entfernen",
-      "Messages": "Meldungen, wenn kein Foto gemacht werden kann"
+      "Messages": "Meldungen, wenn kein Foto gemacht werden kann",
+      "BestPicker": "Das Beste des Abends: Auswahl (Spielleitung)",
+      "BestPickerFull": "Das Beste des Abends: fünf gewählt, der Rest gesperrt (Spielleitung)",
+      "BestPickerEmpty": "Das Beste des Abends: noch keine Fotos",
+      "BestRecap": "Das Beste des Abends: Anfang der Diashow",
+      "BestRecapPhoto": "Das Beste des Abends: Foto der Diashow (Spieleransicht)",
+      "JournalBest": "Journalseite: mit dem Besten des Abends",
+      "ChatOfferBest": "Chat: Angebot für das Beste des Abends (Spielleitung)",
+      "Tips": "Tipps: Wusstest du?"
+    },
+    "Best": {
+      "title": "Das Beste des Abends",
+      "gmLeads": "Die Spielleitung zeigt das Beste des Abends.",
+      "hint": "Wähle bis zu 5 Fotos dieser Sitzung aus. Sie werden auf der Sitzungsseite hervorgehoben und lassen sich allen zeigen.",
+      "count": "{count} von {max}",
+      "noSession": "Im Album gibt es noch keine Sitzung.",
+      "empty": "Heute Abend gibt es noch keine Fotos. Fotos, die im Lauf des Abends entstehen, erscheinen hier.",
+      "suggest": "Vorschlag",
+      "suggestHint": "Zuerst kritische Treffer, dann besiegte Bosse, dann Stufenaufstiege, dann die neuesten Fotos.",
+      "clear": "Leeren",
+      "save": "Merken",
+      "saveEmpty": "Markierung entfernen",
+      "saveHint": "Markiert die gewählten Fotos auf der Sitzungsseite. Der nächste Rückblick bevorzugt sie.",
+      "show": "Allen zeigen",
+      "showHint": "Merkt sich die Auswahl und startet für alle Spieler eine Diashow dieser Fotos.",
+      "saved": "{count} Fotos auf der Sitzungsseite markiert.",
+      "cleared": "Die Markierung wurde von der Sitzungsseite entfernt.",
+      "offer": "Das Beste des Abends: {count} in {session}. Zeigen?",
+      "pick": "Das Beste wählen"
+    },
+    "Tips": {
+      "best": "Such dir am Ende des Abends die fünf schönsten Fotos aus. Sie stehen oben auf der Sitzungsseite und im nächsten Rückblick.",
+      "recap": "Zeig allen die Fotos einer Sitzung als Diashow, mit einem Klick auf „Rückblick für alle“.",
+      "slideshow": "Die Diashow spielt alle Fotos der Kampagne nacheinander ab. Mit Esc beendest du sie.",
+      "playerPhoto": "Mit der Kamera schickst du deine aktuelle Ansicht als Foto an die Spielleitung. Sie kommt ins Album.",
+      "caption": "Öffne ein Foto und klick auf den Stift, dann bekommt es eine Bildunterschrift im Album und auf der Sitzungsseite.",
+      "shareImage": "Kopiere eine Sitzung als ein einziges Bild und füg es in euren Gruppenchat ein. Die Knöpfe stehen neben dem Sitzungstitel."
     }
   }
 }

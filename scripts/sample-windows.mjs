@@ -5,14 +5,16 @@
 import {MODULE_ID, esc, t} from "./config.mjs";
 import {combatHintHtml, cardHtml, renderPage} from "./album.mjs";
 import {CampaignAlbum, captionPromptHtml, photoPromptHtml} from "./app.mjs";
+import {BestPicker} from "./best.mjs";
 import {RecapViewer, offerHtml} from "./recap.mjs";
 import {approvalHtml} from "./photographer.mjs";
 import {reportHtml, versionsText} from "./selftest.mjs";
 import {sessionModel, shareMessageHtml} from "./share-image-actions.mjs";
 import {renderShareImage} from "./share-image.mjs";
-import {RECAP_INTRO, recapSlides, recapStep} from "./rules.mjs";
+import {RECAP_INTRO, recapPhotos, recapSlides, recapStep, suggestBest} from "./rules.mjs";
 import {MESSAGE_KEYS, SELFTEST_PROBLEMS, sampleCombat, sampleEmptySession, sampleSessions} from "./sample-data.mjs";
 import {markSample, openSampleChat, openSampleHtml, sampleActions, sampleCast, sampleId} from "./samples.mjs";
+import {tipListHtml} from "./tips.mjs";
 
 // Actions of the album window that only look: open a photo, step through, slideshow, close the large view.
 const ALBUM_LOOKING = ["view", "prev", "next", "closeViewer", "slideshow"];
@@ -52,17 +54,36 @@ class SampleAlbum extends CampaignAlbum {
     context.noGM = noGM;
     context.newNext = !player && newNext;
     context.canRecap = !player && this.samplePages.some(page => photosOf(page).length);
+    context.canBest = !player;
     context.recapLive = recapLive;
     context.combatHint = (!player && hint) ? combatHintHtml() : "";
     return context;
   }
 }
 
+/** The picker of the best of the evening over a made-up session: choosing works, saving and showing do nothing. */
+class SampleBestPicker extends BestPicker {
+  constructor({page, key, selected = null}) {
+    super({id: sampleId(MODULE_ID, key), actions: sampleActions(BestPicker, ["toggle", "suggest", "clear"]), pageId: page.id});
+    this.samplePage = page;
+    this.selected = selected;
+    markSample(this);
+  }
+
+  _page() {
+    return this.samplePage;
+  }
+
+  _shareable() {
+    return true;
+  }
+}
+
 /** The recap window over a made-up session, held in memory: the buttons step through it without writing anything. */
 class SampleRecap extends RecapViewer {
-  constructor({page, key, slide = RECAP_INTRO, player = false, over = false}) {
+  constructor({page, key, slide = RECAP_INTRO, player = false, over = false, photoIds = []}) {
     const step = delta => function() {
-      const slides = recapSlides(photosOf(this.samplePage));
+      const slides = recapSlides(recapPhotos(photosOf(this.samplePage), this.sampleState.photoIds));
       const {slide: next} = recapStep(slides, this.sampleState.slide, delta);
       this.sampleState = {...this.sampleState, slide: next, playing: false};
       this.render();
@@ -75,7 +96,7 @@ class SampleRecap extends RecapViewer {
     this.samplePage = page;
     this.samplePlayer = player;
     this.sampleOver = over;
-    this.sampleState = {id: "sample", pageId: page.id, slide, active: true, at: Date.now(), playing: false};
+    this.sampleState = {id: "sample", pageId: page.id, slide, active: true, at: Date.now(), playing: false, photoIds};
     markSample(this);
   }
 
@@ -97,6 +118,13 @@ class SampleRecap extends RecapViewer {
 async function openAlbum(key, options) {
   await foundry.applications.instances.get(sampleId(MODULE_ID, key))?.close({animate: false});
   const app = new SampleAlbum({key, ...options});
+  await app.render({force: true});
+  return app;
+}
+
+async function openBestPicker(key, options) {
+  await foundry.applications.instances.get(sampleId(MODULE_ID, key))?.close({animate: false});
+  const app = new SampleBestPicker({key, ...options});
   await app.render({force: true});
   return app;
 }
@@ -179,6 +207,25 @@ export function sampleWindows() {
   recap("recap-player", "SCA.Sample.RecapPlayer", {slide: "n07", player: true});
   recap("recap-over", "SCA.Sample.RecapOver", {over: true});
 
+  // The best of the evening: the picker, the slideshow of the picks
+  const picker = (id, label, options) => entries.push({
+    id, label: t(label), group: t("SCA.Best.title"),
+    open: () => openBestPicker(id, options)
+  });
+  const suggested = () => suggestBest(photosOf(tonight()));
+  picker("best-picker", "SCA.Sample.BestPicker", {page: tonight(), selected: suggested().slice(0, 3)});
+  picker("best-full", "SCA.Sample.BestPickerFull", {page: tonight()});
+  entries.push({
+    id: "best-empty", label: t("SCA.Sample.BestPickerEmpty"), group: t("SCA.Best.title"),
+    open: () => openBestPicker("best-empty", {page: sampleEmptySession({now, t})})
+  });
+  const best = (id, label, options) => entries.push({
+    id, label: t(label), group: t("SCA.Best.title"),
+    open: () => openRecap(id, {page: tonight(), photoIds: suggested(), ...options})
+  });
+  best("best-recap", "SCA.Sample.BestRecap", {});
+  best("best-recap-photo", "SCA.Sample.BestRecapPhoto", {slide: suggested()[1], player: true});
+
   // The journal page of a session, with the combat totals of its night
   const journal = (id, label, variant) => text(id, label, "SCA.Sample.Journal", async () => {
     const page = tonight();
@@ -188,6 +235,12 @@ export function sampleWindows() {
   journal("journal-night", "SCA.Sample.JournalNight", "night");
   journal("journal-first", "SCA.Sample.JournalFirst", "first");
   journal("journal-healing", "SCA.Sample.JournalHealing", "healing");
+  text("journal-best", "SCA.Sample.JournalBest", "SCA.Sample.Journal", async () => {
+    const page = tonight();
+    const photos = photosOf(page);
+    const body = () => `<div class="journal-entry-page"><div class="journal-page-content">${renderPage(photos.slice(0, 6), sampleCombat("first"), {always: true, best: suggestBest(photos.slice(0, 6), 3)})}</div></div>`;
+    return openSampleHtml({moduleId: MODULE_ID, id: "journal-best", title: page.name, body, width: 560});
+  });
 
   // Chat cards
   const chat = (id, label, content, options = {}) => text(id, label, "SCA.Sample.Chat",
@@ -195,6 +248,8 @@ export function sampleWindows() {
   chat("chat-photo", "SCA.Sample.ChatPhoto", () => cardHtml(photosOf(tonight())[1]),
     {flags: {[MODULE_ID]: {card: true, photo: "n02"}}});
   chat("chat-offer", "SCA.Sample.ChatOffer", () => offerHtml(pages()[1], photosOf(pages()[1]).length),
+    {whisper: [game.user.id], flags: {[MODULE_ID]: {recapOffer: "s2"}}});
+  chat("chat-offer-best", "SCA.Sample.ChatOfferBest", () => offerHtml(pages()[1], 3, {best: true}),
     {whisper: [game.user.id], flags: {[MODULE_ID]: {recapOffer: "s2"}}});
   chat("chat-approval", "SCA.Sample.ChatApproval",
     () => approvalHtml(sampleCast()[0].player, {image: photosOf(tonight())[11].src, caption: photosOf(tonight())[11].caption}),
@@ -223,6 +278,11 @@ export function sampleWindows() {
     () => captionPromptHtml(photosOf(tonight())[1].caption), () => [t("SCA.Album.save")]);
   question("question-remove", "SCA.Sample.QuestionRemove", t("SCA.Album.remove"),
     () => `<p>${esc(t("SCA.Album.removeConfirm"))}</p>`, () => [game.i18n.localize("Yes")], () => game.i18n.localize("No"));
+
+  // The tips of "Did you know?"
+  text("tips", "SCA.Sample.Tips", "SCA.Sample.Texts", () => openSampleHtml({
+    moduleId: MODULE_ID, id: "tips", title: t("SCA.Sample.Tips"), width: 460, body: () => tipListHtml(MODULE_ID)
+  }));
 
   // What a photo that cannot be taken says
   text("messages", "SCA.Sample.Messages", "SCA.Sample.Texts", () => openSampleHtml({

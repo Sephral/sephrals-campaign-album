@@ -22,11 +22,22 @@ Open the album from the token controls on the left (images icon), with the butto
 The recap shows the photos of one session to everyone, one after another, behind an intro slide with the session title, date and number of photos.
 
 * **Offer:** when a new session starts, the GM gets a whispered chat card *Last time: 5 photos in Session 2. Show the recap?* with the button *Show the recap* and a short notice. It appears when the new session page is created (the first photo after the gap) or when you press *New session*, once per session. Nothing opens by itself.
-* **Any session:** in the album window, the button *Recap for everyone* (GM) starts the recap of the session selected on top, or of the latest one when *All sessions* is selected. From a script: `game.modules.get("sephrals-campaign-album").api.recap(pageId)`.
+* **Any session:** in the album window, the button *Recap for everyone* (GM) starts the recap of the session selected on top, or of the latest one when *All sessions* is selected. From a script: `game.modules.get("sephrals-campaign-album").api.recap(pageId)`. When the session has a chosen best of the evening, only those photos are shown (see above).
 * **The GM leads:** the recap opens as a window on every connected screen. It advances every six seconds. The GM pauses, steps back and forth and ends it for everyone with *End for everyone*. Closing the window does the same. Players only watch and can close the window for themselves, it does not open again for them.
 * **Late joiners:** a player who logs in while a recap runs gets the window right away. A player who closed it finds the button *Watch the recap* in the album.
 * **What is shown:** only photos that are in the album, which means approved ones, and only of session pages the players may read. A session page whose permissions hide it from players cannot be shown to everyone, the GM is told so. Each screen shows only what its user may read.
 * The running recap is kept in the hidden world setting `recap` (session page, current slide). A recap left behind for more than three hours is ended at the next start.
+
+## The best of the evening
+
+At the end of a session the GM picks the best photos of it. They are marked on the session page, can be shown to everyone as a slideshow, and the recap at the next start prefers them.
+
+* **Where:** the button *The best of the evening* (GM) in the album window opens the picker for the session selected on top, or for the session that runs now when *All sessions* is selected. The whispered offer card after a session ended has the button *Pick the best*, too. From a script: `game.modules.get("sephrals-campaign-album").api.best(pageId)`.
+* **The picker:** a grid with the photos of the session, a check mark on each chosen one and a live count like *3 of 5*. At most five photos can be chosen, the rest is locked until you take one off. It starts with the choice the page already remembers, otherwise with a suggestion: critical hits first, then fallen bosses, then level ups, then the newest photos. *Suggestion* restores it, *Clear* empties the choice.
+* **Remember:** marks the chosen photos on the session page. Its text gets a highlighted section *The best of the evening* above the photos, the flag `best` of the page keeps the photo ids. Removing a photo from the album takes it out of the choice. With nothing chosen the button reads *Remove the mark*.
+* **Show to everyone:** remembers the choice and starts the slideshow of these photos for all connected players, with the intro slide *The best of the evening*. It works like the recap below: the GM leads, players only watch. Players never see the picker. A session page the players may not read cannot be shown, the picker says so and only remembers.
+* **The recap prefers them:** *Recap for everyone* and the button *Show the recap* of the offer card show only the chosen photos when the session has some. The offer card then reads *The best of the evening: 3 photos in Session 2. Show them?*. `api.recap(pageId, {all: true})` shows every photo anyway.
+* A session without photos shows a calm empty state instead of the grid.
 
 ## Whose eyes
 
@@ -105,8 +116,13 @@ All options are in *Game Settings → Configure Settings → Sephral’s Campaig
 | Name on the session picture | The credit line on the session picture, on by default |
 | File format of the session picture | WebP or PNG for saving and posting, for you |
 | Combat totals on session pages | The fights of each game night from Sephral’s Combat Log & Stats on its page, on by default (see [Combat totals](#combat-totals)) |
+| Show tips | The line *Did you know?* in the album window, for you (see [Tips](#tips)) |
 | Self test | Checks the album, the image folder and taking photos (GM) |
 | Debug file | Saves a file for bug reports (GM), see below |
+
+## Tips
+
+Each window of the album shows one quiet line *Did you know?* about a feature this browser has not used yet in this world, for example the best of the evening, the slideshow or captions. *Show me* points at the control, the arrow moves on, the cross hides the tip for good and *No tips* turns the line off. The client setting *Show tips* brings it back. The state is kept in the browser only and nothing is sent. The sample windows list every tip.
 
 ## Debug file
 
@@ -130,7 +146,7 @@ The module can take part in a small usage report shared by all of Sephral’s mo
 With the GM’s consent only the active GM’s browser counts, and it sends at most one report a day. The counts are kept in a hidden world setting, so all browsers and computers of the GM count together, and turning the statistics off deletes them. A copy of a world gets its own world ID. The question lists everything the report contains, from the Foundry version to a random world ID. For the Campaign Album it holds:
 
 * on how many of the last 30 days the module was used
-* how often photos are taken automatically or by hand, players send in photos, the slideshow runs, session pictures are copied, saved and posted, a new session page starts, the recap is offered and shown, captions are edited and photos are removed
+* how often photos are taken automatically or by hand, players send in photos, the slideshow runs, session pictures are copied, saved and posted, a new session page starts, the recap is offered and shown, the best of the evening is picked and shown, captions are edited and photos are removed
 * the settings *Automatic photos*, *Through whose eyes* and *Photos by players* (only the chosen option)
 * where errors occur in the module code: file, line, error type and whether the error arose in the module itself, in Foundry, in the game system or in another module, never the error message or the name of another module
 
@@ -153,9 +169,11 @@ No names, chat messages, notes, dice results or other content of the world are s
 | `takePhoto({kind, tokens, scene, frame, caption, actors})` | Takes a photo (active GM). `kind` is `manual` or one of the moments, `tokens` are tokens or token documents, `frame` a scene rectangle when there are no tokens |
 | `photos()` | All photos in order, with their session |
 | `journal()` | The album journal |
+| `best(pageId)` | Opens the picker of the best of the evening (GM), for a session page or without an id for the session that runs |
 | `system()` | The rules of the running game system |
 | `runSelfTest()` | Runs the self test (GM) |
 | `saveDebugFile(messageId)` | Saves a debug file about one chat message, or without an id about the latest roll messages (GM) |
+| `recap(pageId, {photoIds, all})` | Shows the recap of a session to everyone (GM): the remembered best of the evening, the given `photoIds`, or with `all: true` every photo |
 | `samples()` | The sample windows, cards and questions with made-up photos, as a list of `{id, label, group, open()}`. Nothing is saved, so translators and testers see every text without a session |
 
 ## Limits

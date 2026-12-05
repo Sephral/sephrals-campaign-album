@@ -2,6 +2,7 @@ import {MODULE_ID, TESTED_VERSIONS, flag, setting, t} from "./config.mjs";
 import {COMBAT_LOG_HOOK, SESSION_STARTED_HOOK, albumJournal, allPhotos, ensureAlbum, isAlbumPage, onCombatLogSaved,
   refreshCombatTotalsOnReady} from "./album.mjs";
 import {openAlbum, refreshAlbum, takePhotoAsUser} from "./app.mjs";
+import {openBest} from "./best.mjs";
 import {registerDebug} from "./debug.mjs";
 import {saveDebugFile} from "./debug-file.mjs";
 import {registerHubModule} from "./hub.mjs";
@@ -14,6 +15,7 @@ import {sampleWindows} from "./sample-windows.mjs";
 import {registerSettings} from "./settings.mjs";
 import {system} from "./systems.mjs";
 import {registerTriggers, rememberState} from "./triggers.mjs";
+import {registerTips} from "./tips.mjs";
 import {registerUsage} from "./usage.mjs";
 
 /** The names of the tools in the token controls. */
@@ -21,10 +23,19 @@ const TOOLS = {album: "sca-album", photo: "sca-photo"};
 
 Hooks.once("init", () => {
   registerHubModule({moduleId: MODULE_ID, tested: TESTED_VERSIONS});
+  registerTips(MODULE_ID, [
+    {key: "bestPicked", text: "SCA.Tips.best", player: false, highlight: "[data-action='best']"},
+    {key: "recapShown", text: "SCA.Tips.recap", player: false, highlight: "[data-action='recap']"},
+    {key: "slideshow", text: "SCA.Tips.slideshow", highlight: "[data-action='slideshow']"},
+    {key: "playerPhoto", text: "SCA.Tips.playerPhoto", gm: false, available: () => setting("playerPhotos") !== "off",
+      highlight: "[data-action='photo']"},
+    {key: "captionEdit", text: "SCA.Tips.caption", player: false},
+    {key: "shareImageCopied", text: "SCA.Tips.shareImage", highlight: ".sca-share"}
+  ]);
   registerSettings();
   registerUsage(MODULE_ID, {
     features: ["autoPhoto", "manualPhoto", "playerPhoto", "slideshow", "newSession", "captionEdit", "photoRemove", "recapOffered",
-      "recapShown", "shareImageCopied", "shareImageSaved", "shareImagePosted"],
+      "recapShown", "shareImageCopied", "shareImageSaved", "shareImagePosted", "bestPicked", "bestShown"],
     settings: ["autoPhotos", "perspective", "playerPhotos"]
   });
   registerTriggers();
@@ -55,6 +66,8 @@ Hooks.once("init", () => {
     journal: albumJournal,
     /** Show the recap of a session to everyone (GM): a page id. */
     recap: startRecap,
+    /** Open the picker of "The best of the evening" (GM): a page id, or the latest session. */
+    best: pageId => openBest({pageId}),
     /** The rules of the running system. */
     system,
     /** Check the album, the image folder and taking photos (GM). */
@@ -141,6 +154,12 @@ function onRenderChatMessage(message, html) {
     button.addEventListener("click", event => {
       event.preventDefault();
       openAlbum({photoId: button.dataset.scaOpen});
+    });
+  }
+  for ( const button of element.querySelectorAll("button[data-sca-best]") ) {
+    button.addEventListener("click", event => {
+      event.preventDefault();
+      openBest({pageId: button.dataset.scaBest});
     });
   }
   for ( const button of element.querySelectorAll("button[data-sca-recap]") ) {

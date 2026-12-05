@@ -9,6 +9,7 @@ import {albumJournal, ensureDirectory, photosOf, storageRoot, storageSource} fro
 import {visibleToAll} from "./recap.mjs";
 import {MAX_PHOTOS, pickPhotos, renderShareImage, shareFileName, shareModel} from "./share-image.mjs";
 import {countFeature} from "./usage.mjs";
+import {tipUsed} from "./tips.mjs";
 
 const UPLOAD_TIMEOUT_MS = 20000;
 const IMAGE_FOLDER = "share";
@@ -126,6 +127,7 @@ export async function saveSessionImage(page) {
     const {blob, name, missing} = await draw(page, chosenFormat());
     download(blob, name);
     countFeature(MODULE_ID, "shareImageSaved");
+    tipUsed(MODULE_ID, "shareImageCopied");
     notify("info", "SCA.ShareImage.Saved");
     if ( missing ) warnMissing(missing);
     return "saved";
@@ -149,6 +151,7 @@ export async function copySessionImage(page) {
     try {
       await navigator.clipboard.write([new ClipboardItem({"image/png": drawing.then(result => result.blob)})]);
       countFeature(MODULE_ID, "shareImageCopied");
+      tipUsed(MODULE_ID, "shareImageCopied");
       notify("info", "SCA.ShareImage.Copied");
       return "copied";
     } catch(err) {
@@ -159,6 +162,7 @@ export async function copySessionImage(page) {
     const {blob, name} = await drawing;
     download(blob, name);
     countFeature(MODULE_ID, "shareImageSaved");
+    tipUsed(MODULE_ID, "shareImageCopied");
     notify("warn", "SCA.ShareImage.CopyFallback");
     return "saved";
   } catch(err) {
@@ -207,6 +211,7 @@ export async function postSessionImage(page) {
       flags: {[MODULE_ID]: {shareImage: {pageId: page.id}}}
     });
     countFeature(MODULE_ID, "shareImagePosted");
+    tipUsed(MODULE_ID, "shareImageCopied");
     notify("info", "SCA.ShareImage.Posted");
     if ( missing ) warnMissing(missing);
     return message;

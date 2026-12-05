@@ -122,9 +122,10 @@ function esc(value) {
  * @param {(photo: object) => string} text.meta     The small line under a caption (date, people)
  * @param {string} text.empty                       Text for a page without photos
  * @param {string} [text.combat]                    The combat totals section (see combatHtml)
+ * @param {string} [text.best]                      The section of the best of the evening (see bestHtml), before the photos
  * @returns {string}
  */
-export function pageHtml(photos, {intro, meta, empty, combat=""}) {
+export function pageHtml(photos, {intro, meta, empty, combat="", best=""}) {
   const figures = (photos ?? []).map(photo => {
     const caption = photo.caption ? `<strong>${esc(photo.caption)}</strong><br>` : "";
     return `<figure class="sca-photo" data-photo-id="${esc(photo.id)}">`
@@ -132,6 +133,7 @@ export function pageHtml(photos, {intro, meta, empty, combat=""}) {
       + `<figcaption>${caption}<small>${esc(meta(photo))}</small></figcaption></figure>`;
   }).join("");
   return `<p class="sca-intro">${esc(intro)}</p>`
+    + (best ?? "")
     + (figures ? `<section class="sca-page">${figures}</section>` : `<p><em>${esc(empty)}</em></p>`)
     + (combat ?? "");
 }
@@ -297,4 +299,82 @@ export function recapStep(slides, current, delta) {
  */
 export function recapRunning(state, now, maxAgeMs) {
   return !!state?.active && Number.isFinite(state.at) && ((now - state.at) < maxAgeMs);
+}
+
+/* -------------------------------------------- */
+/*  The best of the evening                      */
+/* -------------------------------------------- */
+
+/** The most photos "The best of the evening" holds. */
+export const BEST_MAX = 5;
+
+/** Kinds that rank first in the suggestion, in this order. Everything else follows by time, newest first. */
+const BEST_RANK = ["crit", "boss", "levelUp"];
+
+/**
+ * The suggestion for "The best of the evening": crits first, then fallen bosses, then level ups, then the newest
+ * photos. Inside a group the newest come first. The answer is the ids in the order the photos were taken.
+ * @param {{id: string, kind?: string, time?: number}[]} photos   The photos of the session in order
+ * @param {number} [max]
+ * @returns {string[]}
+ */
+export function suggestBest(photos, max=BEST_MAX) {
+  const list = (photos ?? []).map((photo, index) => ({photo, index}));
+  const rank = ({photo}) => {
+    const at = BEST_RANK.indexOf(photo.kind);
+    return (at < 0) ? BEST_RANK.length : at;
+  };
+  const chosen = list.slice().sort((a, b) => (rank(a) - rank(b))
+    || ((Number(b.photo.time) || 0) - (Number(a.photo.time) || 0)) || (b.index - a.index)).slice(0, Math.max(0, max));
+  return chosen.sort((a, b) => a.index - b.index).map(({photo}) => photo.id);
+}
+
+/**
+ * Switch one photo in a selection. A photo is only added while there is room.
+ * @param {string[]} selected
+ * @param {string} id
+ * @param {number} [max]
+ * @returns {string[]}   the new selection (the same one when the photo cannot be added)
+ */
+export function toggleBest(selected, id, max=BEST_MAX) {
+  if ( selected.includes(id) ) return selected.filter(other => other !== id);
+  return (selected.length >= max) ? selected : [...selected, id];
+}
+
+/**
+ * Keep the chosen ids that still exist, in the order of the photos, at most `max`.
+ * @param {{id: string}[]} photos
+ * @param {string[]|undefined} ids
+ * @param {number} [max]
+ * @returns {string[]}
+ */
+export function validBest(photos, ids, max=BEST_MAX) {
+  const wanted = new Set(Array.isArray(ids) ? ids : []);
+  return (photos ?? []).filter(photo => wanted.has(photo.id)).map(photo => photo.id).slice(0, max);
+}
+
+/**
+ * The photos a recap shows: all of them, or only the chosen ones when the recap carries a choice.
+ * @param {{id: string}[]} photos
+ * @param {string[]|undefined} ids
+ * @returns {{id: string}[]}
+ */
+export function recapPhotos(photos, ids) {
+  if ( !Array.isArray(ids) || !ids.length ) return photos ?? [];
+  const wanted = new Set(ids);
+  return (photos ?? []).filter(photo => wanted.has(photo.id));
+}
+
+/**
+ * The HTML section of a page that shows the chosen photos. Nothing without a choice.
+ * @param {{id: string, src: string, caption?: string, width?: number, height?: number}[]} photos   The chosen photos
+ * @param {string} title
+ * @returns {string}
+ */
+export function bestHtml(photos, title) {
+  if ( !photos?.length ) return "";
+  const figures = photos.map(photo => `<figure class="sca-photo" data-photo-id="${esc(photo.id)}">`
+    + `<img src="${esc(photo.src)}" alt="${esc(photo.caption)}" width="${Number(photo.width) || ""}" height="${Number(photo.height) || ""}">`
+    + (photo.caption ? `<figcaption><strong>${esc(photo.caption)}</strong></figcaption>` : "") + `</figure>`).join("");
+  return `<section class="sca-best"><h2>${esc(title)}</h2>${figures}</section>`;
 }
