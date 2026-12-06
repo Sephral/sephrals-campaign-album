@@ -133,7 +133,7 @@ When an automatic photo is missing or comes at the wrong moment, a debug file sh
 
 The file holds the Foundry, system and module versions, the active modules, the settings of the modules, the chat messages with their rolls, for each message the crit or fumble the album found and the check that stopped the photo (no actor, not a player character, no token, moment switched off and so on), the result of each automatic photo since the last reload (limit, pause or a missing view) and the state of the album: journal, number of photos, the current session and whether the limit or the pause applies right now.
 
-The file contains chat text and whispers. Check it before you share it.
+It starts with a short summary and also lists where the world runs, the errors and warnings of the session from every source and the core and system settings the module depends on. The file contains chat text, whispers and error messages. Check it before you share it.
 
 ## Sephral’s Modules
 
