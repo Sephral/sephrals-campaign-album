@@ -124,6 +124,14 @@ All options are in *Game Settings → Configure Settings → Sephral’s Campaig
 
 Each window of the album shows one quiet line *Did you know?* about a feature this browser has not used yet in this world, for example the best of the evening, the slideshow or captions. *Show me* points at the control, the arrow moves on, the cross hides the tip for good and *No tips* turns the line off. The client setting *Show tips* brings it back. The state is kept in the browser only and nothing is sent. The sample windows list every tip.
 
+## Module tools
+
+When Sephral's modules bring more than two tools, one button in the token controls on the left collects them: *Sephral’s Module Tools* (grid icon). A click opens a small window that lists every tool by name, sorted into categories. With many modules it has a tab for each category, a search and the tools used last. It only shows what this user may use.
+
+The star behind a name keeps a tool in the bar, right below the button, and another click takes it out again. Every user decides this for themselves. Until then a few tools are chosen. Switches that show a state, for example a running recording, always stay in the bar, and so do the buttons of all other modules.
+
+Arrow keys move through the list, Enter opens a tool and Escape closes the window. With one or two tools there is no such button, and the modules keep their own buttons in the bar.
+
 ## Debug file
 
 When an automatic photo is missing or comes at the wrong moment, a debug file shows what the album saw. It is one file for all of Sephral’s modules in the world, and the GM saves it in two places:

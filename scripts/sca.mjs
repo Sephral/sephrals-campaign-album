@@ -6,6 +6,7 @@ import {openBest} from "./best.mjs";
 import {registerDebug} from "./debug.mjs";
 import {saveDebugFile} from "./debug-file.mjs";
 import {registerHubModule} from "./hub.mjs";
+import {registerTools} from "./menu.mjs";
 import {applyModuleLanguage} from "./language.mjs";
 import {registerSocket} from "./net.mjs";
 import {offerRecap, recapOnReady, startRecap} from "./recap.mjs";
@@ -23,6 +24,10 @@ const TOOLS = {album: "sca-album", photo: "sca-photo"};
 
 Hooks.once("init", () => {
   registerHubModule({moduleId: MODULE_ID, tested: TESTED_VERSIONS});
+  registerTools(MODULE_ID, {tools: [
+    {control: TOOLS.album, category: "memories", order: 20},
+    {control: TOOLS.photo, category: "memories", order: 30}
+  ]});
   registerTips(MODULE_ID, [
     {key: "bestPicked", text: "SCA.Tips.best", player: false, highlight: "[data-action='best']"},
     {key: "recapShown", text: "SCA.Tips.recap", player: false, highlight: "[data-action='recap']"},
